@@ -1,0 +1,6 @@
+* filter=crypt -diff -text
+.github/** !filter !diff
+scripts/repo_crypt.py !filter !diff
+.gitattributes !filter !diff
+.gitignore !filter !diff
+README.md !filter !diff

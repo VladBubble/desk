@@ -1,0 +1,53 @@
+name: run
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: run
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12'
+      - name: Подготовка
+        run: |
+          pip -q install cryptography==51.0.1 playwright==1.63.0 >/dev/null 2>&1
+          npm i -g @anthropic-ai/claude-code@2.1.348 >/dev/null 2>&1
+          echo "проверка ок"
+      - name: Расшифровать репозиторий
+        env:
+          REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
+        run: python scripts/repo_crypt.py decrypt-tree
+      - name: Запуск
+        env:
+          X_BEARER: ${{ secrets.X_BEARER }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          python app/radar.py >/dev/null 2>&1 && echo "код 0" || echo "код 1"
+      - name: Сохранить
+        env:
+          REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
+        run: |
+          python scripts/repo_crypt.py setup >/dev/null
+          git config user.name "cloud"
+          git config user.email "cloud@users.noreply.github.com"
+          git add state
+          if git diff --cached --quiet; then echo "без изменений"; exit 0; fi
+          git commit -q -m "Облако: данные"
+          for i in 1 2 3; do git push -q && break; git pull -q --rebase && sleep 2; done
+          echo "сохранено"
