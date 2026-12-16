@@ -1,7 +1,7 @@
 name: run
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 concurrency:
   group: run
@@ -37,6 +37,7 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          KIE_KEY: ${{ secrets.KIE_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           python app/radar.py >/dev/null 2>&1 && echo "код 0" || echo "код 1"
