@@ -11,7 +11,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -41,16 +41,21 @@ jobs:
           TWITTERAPI_KEY: ${{ secrets.TWITTERAPI_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          python app/radar.py >/dev/null 2>&1 && echo "код 0" || echo "код 1"
-      - name: Сохранить
-        env:
-          REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
-        run: |
+          # one job keeps the radar going for ~5.5 h: run -> save -> sleep to the next hour (GitHub cron is hours late)
           python scripts/repo_crypt.py setup >/dev/null
           git config user.name "cloud"
           git config user.email "cloud@users.noreply.github.com"
-          git add state
-          if git diff --cached --quiet; then echo "без изменений"; exit 0; fi
-          git commit -q -m "Облако: данные"
-          for i in 1 2 3; do git push -q && break; git pull -q --rebase && sleep 2; done
-          echo "сохранено"
+          START=$(date +%s)
+          while :; do
+            T0=$(date +%s)
+            git pull -q --rebase >/dev/null 2>&1 || true
+            python app/radar.py >/dev/null 2>&1 && echo "код 0" || echo "код 1"
+            git add state
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Облако: данные"
+              for i in 1 2 3; do git push -q >/dev/null 2>&1 && break; git pull -q --rebase >/dev/null 2>&1; sleep 3; done
+              echo "сохранено"
+            fi
+            [ $(( $(date +%s) - START )) -gt 17400 ] && break
+            sleep $(( 3600 - ( $(date +%s) - T0 ) % 3600 ))
+          done
