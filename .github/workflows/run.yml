@@ -40,6 +40,7 @@ jobs:
           KIE_KEY: ${{ secrets.KIE_KEY }}
           TWITTERAPI_KEY: ${{ secrets.TWITTERAPI_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
         run: |
           # one job keeps the radar going for ~5.5 h: run -> save -> sleep to the next hour (GitHub cron is hours late)
           python scripts/repo_crypt.py setup >/dev/null
