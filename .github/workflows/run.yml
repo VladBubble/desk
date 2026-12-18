@@ -42,7 +42,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
         run: |
-          # one job keeps the radar going for ~5.5 h: run -> save -> sleep to the next hour (GitHub cron is hours late)
+          # one job keeps the radar going for ~5.5 h: run -> save -> every 20 min (GitHub cron is hours late)
           python scripts/repo_crypt.py setup >/dev/null
           git config user.name "cloud"
           git config user.email "cloud@users.noreply.github.com"
@@ -58,5 +58,5 @@ jobs:
               echo "сохранено"
             fi
             [ $(( $(date +%s) - START )) -gt 17400 ] && break
-            sleep $(( 3600 - ( $(date +%s) - T0 ) % 3600 ))
+            sleep $(( 1200 - ( $(date +%s) - T0 ) % 1200 ))
           done
