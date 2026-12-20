@@ -76,18 +76,26 @@ def main():
         subprocess.run(['git', 'update-index', '--refresh'], capture_output=True, cwd=ROOT)
         print(f'decrypted files: {n}')
     elif cmd == 'audit':
+        import re
         bad = []
-        revs = subprocess.run(['git', 'rev-list', '--all'], capture_output=True, text=True, cwd=ROOT).stdout.split()
+        secret = re.compile(rb'(AAAA[A-Za-z0-9%]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[0-9A-Za-z_-]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,})')
+        revs = subprocess.run(['git', 'rev-list', '--all'], capture_output=True, text=True, cwd=ROOT, check=True).stdout.split()
+        seen = {}   # (blob, path) -> first commit; same blob at the same path needs one check, whole history is still covered
         for r in revs:
-            for f in subprocess.run(['git', 'ls-tree', '-r', '--name-only', r], capture_output=True, text=True, cwd=ROOT).stdout.split('\n'):
-                if not f: continue
-                blob = subprocess.run(['git', 'show', f'{r}:{f}'], capture_output=True, cwd=ROOT).stdout
-                is_open = any(f == p or (p.endswith('/') and f.startswith(p)) for p in OPEN)
-                if not is_open and not blob.startswith(MAGIC): bad.append(f'{r[:7]} {f}: PLAINTEXT')
-                if is_open:
-                    import re
-                    if re.search(rb'(AAAA[A-Za-z0-9%]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[0-9A-Za-z_-]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,})', blob):
-                        bad.append(f'{r[:7]} {f}: looks like a secret')
+            out = subprocess.run(['git', 'ls-tree', '-r', '-z', r], capture_output=True, cwd=ROOT, check=True).stdout
+            for line in out.split(b'\0'):
+                if line:
+                    meta, f = line.split(b'\t', 1); seen.setdefault((meta.split()[2], f.decode()), r)
+        cat = subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=ROOT)
+        for (h, f), r in seen.items():
+            cat.stdin.write(h + b'\n'); cat.stdin.flush()
+            head = cat.stdout.readline().split()
+            if len(head) != 3: sys.exit(f'audit: cannot read {f} in {r[:7]}')
+            blob = cat.stdout.read(int(head[2])); cat.stdout.read(1)
+            is_open = any(f == p or (p.endswith('/') and f.startswith(p)) for p in OPEN)
+            if not is_open and not blob.startswith(MAGIC): bad.append(f'{r[:7]} {f}: PLAINTEXT')
+            if is_open and secret.search(blob): bad.append(f'{r[:7]} {f}: looks like a secret')
+        cat.stdin.close(); cat.wait()
         print('\n'.join(bad) if bad else f'audit ok: {len(revs)} commits clean'); sys.exit(1 if bad else 0)
     else:
         print(__doc__)
