@@ -46,10 +46,14 @@ jobs:
         run: |
           # one job keeps the radar going for ~5.5 h: run -> save -> every 20 min (GitHub cron is hours late)
           python scripts/repo_crypt.py setup >/dev/null
+          # files were decrypted in place, so git thinks every one of them changed (it compares sizes first).
+          # Re-reading them through the filter gives the same blobs: nothing is staged, the tree is clean, pull works.
+          git add -u >/dev/null 2>&1 || true
           git config user.name "cloud"
           git config user.email "cloud@users.noreply.github.com"
           START=$(date +%s)
           # git must never kill the loop: any failure is repaired and reported in one short line
+          set +e
           g() { "$@" >/tmp/g.out 2>&1 || { echo "git: ${*:2:2} не прошло: $(tail -1 /tmp/g.out | cut -c1-100)"; return 1; }; }
           while :; do
             T0=$(date +%s)
