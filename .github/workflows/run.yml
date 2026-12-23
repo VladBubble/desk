@@ -41,6 +41,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           KIE_KEY: ${{ secrets.KIE_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          PANGRAM_KEY: ${{ secrets.PANGRAM_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
         run: |
