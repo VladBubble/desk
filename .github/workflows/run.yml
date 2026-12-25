@@ -24,6 +24,7 @@ jobs:
       - name: Подготовка
         run: |
           pip -q install cryptography==51.0.1 playwright==1.63.0 pillow==12.3.0 >/dev/null 2>&1
+          python -m playwright install --with-deps chromium >/dev/null 2>&1 || true
           npm i -g @anthropic-ai/claude-code@2.1.348 >/dev/null 2>&1
           echo "проверка ок"
       - name: Расшифровать репозиторий
@@ -42,6 +43,7 @@ jobs:
           KIE_KEY: ${{ secrets.KIE_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           PANGRAM_KEY: ${{ secrets.PANGRAM_KEY }}
+          X_COOKIES: ${{ secrets.X_COOKIES }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           REPO_CRYPT_KEY: ${{ secrets.REPO_CRYPT_KEY }}
         run: |
